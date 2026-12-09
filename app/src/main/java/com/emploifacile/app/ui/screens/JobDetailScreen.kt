@@ -110,7 +110,7 @@ fun JobDetailScreen(
 
             InfoLine("📍", "Lieu", job.location)
             InfoLine("📄", "Contrat", job.contract)
-            InfoLine("💶", "Salaire", job.salary)
+            SalaryBlock(job)
             InfoLine("🕒", "Publiée", job.ageLabel)
 
             Spacer(Modifier.height(16.dp))
@@ -139,5 +139,49 @@ private fun InfoLine(emoji: String, label: String, value: String) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(value, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+/** Salaire : le NET en gros d'abord, puis le BRUT. */
+@Composable
+private fun SalaryBlock(job: Job) {
+    val sal = job.salaryInfo
+    if (sal == null) {
+        InfoLine("💶", "Salaire", job.salary.ifBlank { "non indiqué" })
+        return
+    }
+    Surface(
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text(
+                "Salaire",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                sal.netText,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+            Text(
+                sal.grossText,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                buildString {
+                    append(if (sal.netGiven) "Brut estimé à partir du net indiqué." else "Net estimé (environ 22 % de cotisations), avant impôt sur le revenu.")
+                    if (sal.fromHourly) append(" Calculé sur un temps plein de 35 h par semaine.")
+                    append(" Annonce : « ").append(job.salary).append(" »")
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f),
+            )
+        }
     }
 }

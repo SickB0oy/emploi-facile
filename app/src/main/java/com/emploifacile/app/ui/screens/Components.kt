@@ -106,6 +106,18 @@ fun JobCard(
             ) {
                 SourceBadge(job.source)
                 if (job.contract.isNotBlank()) Pill(job.contract)
+            }
+            job.salaryInfo?.let { sal ->
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "💶 " + sal.shortNet,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.secondary,
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            Row {
                 if (job.ageLabel.isNotBlank()) {
                     Text(
                         job.ageLabel,

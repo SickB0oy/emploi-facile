@@ -18,6 +18,9 @@ data class Job(
     val contract: String = "",
     val salary: String = "",
 ) {
+    /** Salaire estimé en net puis brut (null si l'offre n'indique pas de montant). */
+    val salaryInfo: Salary? get() = Salary.parse(salary)
+
     /** Identifiant unique toutes sources confondues. */
     val key: String get() = "$source:$id"
 

@@ -35,8 +35,8 @@ class AdzunaSource(private val country: String = "fr") : JobSource {
             val max = o.optDouble("salary_max", Double.NaN)
             val salary = when {
                 !min.isNaN() && !max.isNaN() && min != max ->
-                    "${min.toInt()} € – ${max.toInt()} € par an"
-                !min.isNaN() -> "${min.toInt()} € par an"
+                    "Annuel de ${min.toInt()} € à ${max.toInt()} € brut"
+                !min.isNaN() -> "Annuel de ${min.toInt()} € brut"
                 else -> ""
             }
             val contract = when (o.str("contract_type")) {
