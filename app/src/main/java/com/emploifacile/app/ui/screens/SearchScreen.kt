@@ -142,14 +142,14 @@ fun SearchScreen(vm: AppViewModel, contentPadding: PaddingValues) {
 
                 OutlinedTextField(
                     value = vm.query,
-                    onValueChange = { vm.query = it },
+                    onValueChange = { vm.onQueryChange(it) },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("Quel métier ?") },
                     placeholder = { Text("ex : vendeur, cuisinier…") },
                     leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                     trailingIcon = {
                         if (vm.query.isNotEmpty()) {
-                            IconButton(onClick = { vm.query = "" }) {
+                            IconButton(onClick = { vm.onQueryChange("") }) {
                                 Icon(Icons.Filled.Clear, contentDescription = "Effacer le métier")
                             }
                         } else {
@@ -169,6 +169,41 @@ fun SearchScreen(vm: AppViewModel, contentPadding: PaddingValues) {
                         imeAction = ImeAction.Next,
                     ),
                 )
+                // ---------- Propositions de métiers ----------
+                if (vm.querySuggestions.isNotEmpty()) {
+                    Spacer(Modifier.height(6.dp))
+                    Surface(
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.surface,
+                        shadowElevation = 6.dp,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column {
+                            vm.querySuggestions.forEachIndexed { i, title ->
+                                if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+                                Row(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clickable { vm.selectQuery(title) }
+                                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Icon(
+                                        Icons.Filled.Search,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                    )
+                                    Spacer(Modifier.width(12.dp))
+                                    Text(
+                                        title,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
                     value = vm.location,

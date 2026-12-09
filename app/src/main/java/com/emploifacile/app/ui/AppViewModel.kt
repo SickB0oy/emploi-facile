@@ -13,6 +13,7 @@ import com.emploifacile.app.data.Job
 import com.emploifacile.app.data.JobRepository
 import com.emploifacile.app.data.Place
 import com.emploifacile.app.data.PlaceSearch
+import com.emploifacile.app.data.JobSuggest
 import com.emploifacile.app.data.UpdateInfo
 import com.emploifacile.app.data.Updater
 import kotlinx.coroutines.Dispatchers
@@ -72,6 +73,32 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var place by mutableStateOf<Place?>(null)
         private set
 
+    /** Propositions de métiers sous le champ « Quel métier ? ». */
+    var querySuggestions by mutableStateOf<List<String>>(emptyList())
+        private set
+
+    private val history = mutableListOf<String>()
+
+    /** Appelé à chaque lettre tapée dans « Quel métier ? ». */
+    fun onQueryChange(text: String) {
+        query = text
+        placeSuggestions = emptyList()
+        querySuggestions = JobSuggest.suggest(text, history)
+    }
+
+    fun selectQuery(text: String) {
+        query = text
+        querySuggestions = emptyList()
+    }
+
+    private fun rememberQuery(q: String) {
+        if (q.isBlank()) return
+        history.removeAll { JobSuggest.normalize(it) == JobSuggest.normalize(q) }
+        history.add(0, q)
+        while (history.size > 8) history.removeAt(history.lastIndex)
+        store.saveHistory(history)
+    }
+
     /** Propositions affichées sous le champ « Où ? ». */
     var placeSuggestions by mutableStateOf<List<Place>>(emptyList())
         private set
@@ -125,6 +152,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     init {
         favorites.addAll(store.load())
         applied.putAll(store.loadApplied())
+        history.addAll(store.loadHistory())
         checkForUpdate(manual = false)
         query = store.loadLastQuery()
         place = store.loadLastPlace()
@@ -134,6 +162,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Appelé à chaque lettre tapée dans « Où ? » : cherche des propositions. */
     fun onLocationChange(text: String) {
         location = text
+        querySuggestions = emptyList()
         place = null
         suggestJob?.cancel()
         if (text.isBlank()) {
@@ -190,6 +219,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun search() {
         val q = query.trim()
+        querySuggestions = emptyList()
         suggestJob?.cancel()
         placeSuggestions = emptyList()
         searchJob?.cancel()
@@ -214,6 +244,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 return@launch
             }
             store.saveLastSearch(q, place)
+            rememberQuery(q)
             state = try {
                 val result = repository.search(q, place)
                 if (result.jobs.isEmpty() && result.sourcesOk.isEmpty()) {

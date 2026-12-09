@@ -43,4 +43,16 @@ class FavoritesStore(context: Context) {
     fun saveApplied(map: Map<String, String>) {
         prefs.edit().putString("applied", org.json.JSONObject(map as Map<*, *>).toString()).apply()
     }
+
+    /** Dernières recherches de métiers (la plus récente en premier). */
+    fun loadHistory(): List<String> = runCatching {
+        val arr = JSONArray(prefs.getString("history", "[]") ?: "[]")
+        (0 until arr.length()).map { arr.getString(it) }
+    }.getOrDefault(emptyList())
+
+    fun saveHistory(list: List<String>) {
+        val arr = JSONArray()
+        list.forEach { arr.put(it) }
+        prefs.edit().putString("history", arr.toString()).apply()
+    }
 }
