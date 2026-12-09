@@ -41,6 +41,21 @@ Sans aucune clé, l'appli fonctionne déjà avec Remotive et l'onglet « Autres 
 
 ---
 
+## 🔄 Mises à jour depuis l'application
+
+À chaque ouverture, l'appli regarde s'il existe une version plus récente dans **Releases** et propose de l'installer (bouton aussi dans « Autres sites » → « Rechercher une mise à jour »).
+
+Pour que les mises à jour s'installent par-dessus l'ancienne version, l'appli doit toujours être signée avec **la même clé**. Ajoutez une fois pour toutes ces deux secrets (Settings → Secrets and variables → Actions) :
+
+| Nom du secret | Valeur |
+|---|---|
+| `KEYSTORE_BASE64` | le contenu du fichier `KEYSTORE_BASE64.txt` fourni |
+| `KEYSTORE_PASSWORD` | le mot de passe fourni |
+
+⚠️ Gardez une copie de ces deux valeurs en lieu sûr : sans elles, il faudra désinstaller l'appli pour passer à une nouvelle clé.
+
+---
+
 ## 🔑 Ajouter les clés gratuites (recommandé)
 
 Une « clé d'API » est un code qui autorise l'appli à lire les offres d'un site. Elles sont **gratuites**.

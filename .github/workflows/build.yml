@@ -23,6 +23,16 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      - name: Préparer la clé de signature
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > app/release.jks
+          else
+            echo "::warning::Secrets KEYSTORE_BASE64 / KEYSTORE_PASSWORD absents : les mises à jour depuis l'appli ne pourront pas s'installer."
+          fi
+
       - name: Construire l'APK
         run: |
           chmod +x gradlew
@@ -35,6 +45,7 @@ jobs:
           ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
           ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
           JOOBLE_KEY: ${{ secrets.JOOBLE_KEY }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
 
       - name: Garder l'APK comme artefact
         uses: actions/upload-artifact@v4

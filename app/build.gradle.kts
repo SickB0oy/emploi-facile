@@ -28,8 +28,11 @@ android {
         applicationId = "com.emploifacile.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        // Le numéro de version suit le numéro de construction GitHub (1, 2, 3…),
+        // ce qui permet à l'appli de savoir qu'une version plus récente existe.
+        val build = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
+        versionCode = build
+        versionName = "1.0.$build"
 
         buildConfigField("String", "FT_CLIENT_ID", secret("FT_CLIENT_ID"))
         buildConfigField("String", "FT_CLIENT_SECRET", secret("FT_CLIENT_SECRET"))
@@ -38,12 +41,25 @@ android {
         buildConfigField("String", "JOOBLE_KEY", secret("JOOBLE_KEY"))
     }
 
+    // Signature : toujours la même clé, sinon les mises à jour ne s'installent pas.
+    // Le fichier release.jks est recréé par GitHub à partir du secret KEYSTORE_BASE64
+    // (il n'est jamais enregistré dans le dépôt).
+    val keystoreFile = file("release.jks")
+    val keystorePassword = localProps.getProperty("KEYSTORE_PASSWORD") ?: System.getenv("KEYSTORE_PASSWORD") ?: ""
+    val hasReleaseKey = keystoreFile.exists() && keystorePassword.isNotBlank()
+    signingConfigs {
+        create("release") {
+            storeFile = keystoreFile
+            storePassword = keystorePassword
+            keyAlias = "emploifacile"
+            keyPassword = keystorePassword
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Pour la démo, la version « release » est signée avec la clé de debug
-            // afin de pouvoir être installée directement.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
         }
     }
 

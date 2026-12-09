@@ -13,6 +13,8 @@ import com.emploifacile.app.data.Job
 import com.emploifacile.app.data.JobRepository
 import com.emploifacile.app.data.Place
 import com.emploifacile.app.data.PlaceSearch
+import com.emploifacile.app.data.UpdateInfo
+import com.emploifacile.app.data.Updater
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -123,6 +125,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     init {
         favorites.addAll(store.load())
         applied.putAll(store.loadApplied())
+        checkForUpdate(manual = false)
         query = store.loadLastQuery()
         place = store.loadLastPlace()
         location = place?.label ?: ""
@@ -223,6 +226,60 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 SearchState.Error("Une erreur est survenue. Réessayez dans un instant.")
+            }
+        }
+    }
+
+    // ---------- Mises à jour ----------
+
+    /** Nouvelle version trouvée (null = aucune). */
+    var update by mutableStateOf<UpdateInfo?>(null)
+        private set
+    var showUpdateDialog by mutableStateOf(false)
+
+    /** Progression du téléchargement (null = pas de téléchargement en cours). */
+    var updateProgress by mutableStateOf<Float?>(null)
+        private set
+
+    /** Petit message à afficher (ex : « Vous avez déjà la dernière version »). */
+    var updateMessage by mutableStateOf<String?>(null)
+
+    fun checkForUpdate(manual: Boolean) {
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) { runCatching { Updater.check() } }
+            result.onSuccess { found ->
+                update = found
+                if (found != null) showUpdateDialog = true
+                else if (manual) updateMessage = "Vous avez déjà la dernière version (${Updater.currentVersion})."
+            }.onFailure {
+                if (manual) updateMessage = "Impossible de vérifier les mises à jour. Vérifiez votre connexion internet."
+            }
+        }
+    }
+
+    fun startUpdate() {
+        val info = update ?: return
+        val context = getApplication<Application>()
+        if (!Updater.canInstall(context)) {
+            updateMessage = "Android doit d'abord autoriser Emploi Facile à installer sa mise à jour. " +
+                "Activez l'option, revenez ici, puis touchez à nouveau « Mettre à jour »."
+            Updater.openInstallPermissionSettings(context)
+            return
+        }
+        if (updateProgress != null) return
+        viewModelScope.launch {
+            updateProgress = 0f
+            try {
+                val file = withContext(Dispatchers.IO) {
+                    Updater.download(context, info.apkUrl) { p -> updateProgress = p }
+                }
+                updateProgress = null
+                showUpdateDialog = false
+                Updater.install(context, file)
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                updateProgress = null
+                updateMessage = "Le téléchargement a échoué. Vérifiez votre connexion et réessayez."
             }
         }
     }

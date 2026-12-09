@@ -5,7 +5,17 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.unit.dp
+import com.emploifacile.app.data.Updater
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Favorite
@@ -50,6 +60,7 @@ private val tabs = listOf(
 
 @Composable
 fun App(vm: AppViewModel = viewModel()) {
+    UpdateDialogs(vm)
     val opened = vm.openedJob
 
     // Offre ouverte : on l'affiche en plein écran.
@@ -90,5 +101,52 @@ fun App(vm: AppViewModel = viewModel()) {
             Tab.Favorites -> FavoritesScreen(vm, padding)
             Tab.Sites -> SitesScreen(vm, padding)
         }
+    }
+}
+
+/** Fenêtres de mise à jour. */
+@Composable
+private fun UpdateDialogs(vm: AppViewModel) {
+    val info = vm.update
+    if (vm.showUpdateDialog && info != null) {
+        val progress = vm.updateProgress
+        AlertDialog(
+            onDismissRequest = { if (progress == null) vm.showUpdateDialog = false },
+            title = { Text("Nouvelle version disponible 🎉") },
+            text = {
+                Column {
+                    Text(
+                        "La version ${info.versionName} est prête (vous avez la ${Updater.currentVersion}).",
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    if (progress != null) {
+                        Spacer(Modifier.height(16.dp))
+                        LinearProgressIndicator(
+                            progress = { progress },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text("Téléchargement… ${(progress * 100).toInt()} %")
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = { vm.startUpdate() }, enabled = progress == null) {
+                    Text("Mettre à jour")
+                }
+            },
+            dismissButton = {
+                if (progress == null) {
+                    TextButton(onClick = { vm.showUpdateDialog = false }) { Text("Plus tard") }
+                }
+            },
+        )
+    }
+    vm.updateMessage?.let { msg ->
+        AlertDialog(
+            onDismissRequest = { vm.updateMessage = null },
+            text = { Text(msg, style = MaterialTheme.typography.bodyLarge) },
+            confirmButton = { TextButton(onClick = { vm.updateMessage = null }) { Text("OK") } },
+        )
     }
 }

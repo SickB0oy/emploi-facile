@@ -23,6 +23,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.emploifacile.app.data.Updater
 import com.emploifacile.app.data.externalSites
 import com.emploifacile.app.ui.AppViewModel
 
@@ -141,6 +143,25 @@ fun SitesScreen(vm: AppViewModel, contentPadding: PaddingValues) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+            }
+        }
+
+        // ---------- Version et mise à jour ----------
+        item {
+            Column(Modifier.fillMaxWidth().padding(top = 28.dp, start = 4.dp, end = 4.dp)) {
+                Text("Application", style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Version ${Updater.currentVersion}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(10.dp))
+                OutlinedButton(
+                    onClick = { vm.checkForUpdate(manual = true) },
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = MaterialTheme.shapes.medium,
+                ) { Text("🔄  Rechercher une mise à jour") }
             }
         }
     }
