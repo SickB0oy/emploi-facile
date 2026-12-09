@@ -113,6 +113,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     val favorites = mutableStateListOf<Job>()
 
+    /** État réel de chaque site lors de la dernière recherche : true = a répondu, false = erreur. */
+    val sourceStatus = mutableStateMapOf<String, Boolean>()
+
     /** Candidatures envoyées : clé de l'offre → date. */
     val applied = mutableStateMapOf<String, String>()
 
@@ -247,6 +250,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             rememberQuery(q)
             state = try {
                 val result = repository.search(q, place)
+                result.sourcesOk.forEach { sourceStatus[it] = true }
+                result.sourcesFailed.forEach { sourceStatus[it] = false }
                 if (result.jobs.isEmpty() && result.sourcesOk.isEmpty()) {
                     SearchState.Error(
                         "Impossible de joindre les sites d'emploi. Vérifiez votre connexion internet puis réessayez."

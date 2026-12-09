@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -123,24 +124,37 @@ fun SitesScreen(vm: AppViewModel, contentPadding: PaddingValues) {
             }
         }
         items(vm.repository.sources, key = { "src-" + it.name }) { source ->
+            val status = vm.sourceStatus[source.name]
+            val (icon, color, text) = when {
+                !source.isConfigured -> Triple(
+                    Icons.Filled.Info, MaterialTheme.colorScheme.onSurfaceVariant,
+                    "Inactif : clé d'API à ajouter (voir le guide README)",
+                )
+                status == false -> Triple(
+                    Icons.Filled.Warning, MaterialTheme.colorScheme.error,
+                    "Ne répond pas : clé refusée ou site indisponible",
+                )
+                status == true -> Triple(
+                    Icons.Filled.CheckCircle, MaterialTheme.colorScheme.secondary,
+                    "Fonctionne ✓ (" + source.description + ")",
+                )
+                else -> Triple(
+                    Icons.Filled.Info, MaterialTheme.colorScheme.primary,
+                    "Clé ajoutée — faites une recherche pour vérifier",
+                )
+            }
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    if (source.isConfigured) Icons.Filled.CheckCircle else Icons.Filled.Info,
-                    contentDescription = null,
-                    tint = if (source.isConfigured) MaterialTheme.colorScheme.secondary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Icon(icon, contentDescription = null, tint = color)
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text(source.name, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        if (source.isConfigured) source.description
-                        else "Inactif : clé d'API à ajouter (voir le guide README)",
+                        text,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (status == false) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
