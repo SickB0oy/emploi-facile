@@ -16,7 +16,8 @@ val localProps = Properties().apply {
 }
 
 fun secret(name: String): String {
-    val value = localProps.getProperty(name) ?: System.getenv(name) ?: ""
+    // trim() : enlève les espaces ou retours à la ligne collés par erreur
+    val value = (localProps.getProperty(name) ?: System.getenv(name) ?: "").trim()
     return "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 }
 

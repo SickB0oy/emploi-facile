@@ -13,6 +13,11 @@ jobs:
           FT_CLIENT_ID: ${{ secrets.FT_CLIENT_ID }}
           FT_CLIENT_SECRET: ${{ secrets.FT_CLIENT_SECRET }}
         run: |
+          # Enlève les espaces / retours à la ligne collés par erreur
+          FT_CLIENT_ID=$(printf '%s' "$FT_CLIENT_ID" | tr -d '[:space:]')
+          FT_CLIENT_SECRET=$(printf '%s' "$FT_CLIENT_SECRET" | tr -d '[:space:]')
+          echo "   Longueur identifiant : ${#FT_CLIENT_ID} (attendu : 81) — commence par PAR_ : $([[ $FT_CLIENT_ID == PAR_* ]] && echo oui || echo NON)"
+          echo "   Longueur clé secrète : ${#FT_CLIENT_SECRET} (attendu : 64)"
           echo "1) Demande d'un jeton d'accès…"
           code=$(curl -s -o token.json -w '%{http_code}' -X POST \
             'https://entreprise.francetravail.fr/connexion/oauth2/access_token?realm=%2Fpartenaire' \
