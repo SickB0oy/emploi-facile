@@ -1,5 +1,10 @@
 package com.emploifacile.app.ui.screens
 
+import android.content.Intent
+import android.speech.RecognizerIntent
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -47,13 +52,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.emploifacile.app.data.Place
 import com.emploifacile.app.ui.AppViewModel
+import com.emploifacile.app.ui.QuickFilter
 import com.emploifacile.app.ui.SearchState
 
 private val suggestions = listOf(
@@ -65,6 +74,31 @@ private val suggestions = listOf(
 @Composable
 fun SearchScreen(vm: AppViewModel, contentPadding: PaddingValues) {
     val focus = LocalFocusManager.current
+    val context = LocalContext.current
+
+    // Recherche à la voix : « serveur à Lyon »
+    val voiceLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val spoken = result.data
+            ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+            ?.firstOrNull()
+            ?.trim()
+            .orEmpty()
+        if (spoken.isNotEmpty()) vm.onVoiceResult(spoken)
+    }
+    val startVoice = {
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fr-FR")
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "Dites le métier et la ville, ex : « serveur à Lyon »")
+        }
+        try {
+            voiceLauncher.launch(intent)
+        } catch (e: Exception) {
+            Toast.makeText(context, "La recherche à la voix n'est pas disponible sur ce téléphone", Toast.LENGTH_LONG).show()
+        }
+    }
     val doSearch = {
         focus.clearFocus()
         vm.search()
@@ -117,6 +151,13 @@ fun SearchScreen(vm: AppViewModel, contentPadding: PaddingValues) {
                         if (vm.query.isNotEmpty()) {
                             IconButton(onClick = { vm.query = "" }) {
                                 Icon(Icons.Filled.Clear, contentDescription = "Effacer le métier")
+                            }
+                        } else {
+                            IconButton(
+                                onClick = startVoice,
+                                modifier = Modifier.semantics { contentDescription = "Chercher à la voix" },
+                            ) {
+                                Text("🎤", style = MaterialTheme.typography.titleLarge)
                             }
                         }
                     },
@@ -205,6 +246,14 @@ fun SearchScreen(vm: AppViewModel, contentPadding: PaddingValues) {
                     }
                 }
                 Spacer(Modifier.height(16.dp))
+                if (vm.query.isEmpty()) {
+                    Text(
+                        "🎤 Astuce : touchez le micro et dites « serveur à Lyon »",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White.copy(alpha = 0.85f),
+                        modifier = Modifier.padding(start = 4.dp, bottom = 12.dp),
+                    )
+                }
                 Button(
                     onClick = doSearch,
                     modifier = Modifier.fillMaxWidth().height(58.dp),
@@ -275,7 +324,7 @@ fun SearchScreen(vm: AppViewModel, contentPadding: PaddingValues) {
 
             is SearchState.Done -> {
                 val sources = s.jobs.map { it.source }.distinct()
-                val shown = s.jobs.filter { vm.sourceFilter == null || it.source == vm.sourceFilter }
+                val shown = vm.applyFilters(s.jobs)
 
                 item {
                     Text(
@@ -287,6 +336,21 @@ fun SearchScreen(vm: AppViewModel, contentPadding: PaddingValues) {
                         style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.padding(horizontal = 20.dp),
                     )
+                }
+                // Filtres rapides
+                item {
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        items(QuickFilter.entries) { f ->
+                            FilterChip(
+                                selected = f in vm.filters,
+                                onClick = { vm.toggleFilter(f) },
+                                label = { Text(f.label, style = MaterialTheme.typography.bodyMedium) },
+                            )
+                        }
+                    }
                 }
                 if (sources.size > 1) {
                     item {
@@ -325,8 +389,11 @@ fun SearchScreen(vm: AppViewModel, contentPadding: PaddingValues) {
                     item {
                         MessageBox(
                             "🔍", "Aucun résultat",
-                            "Essayez un autre mot (ex : « vente » au lieu de « vendeuse en boulangerie »), " +
-                                "une ville plus grande, ou regardez l'onglet « Autres sites ».",
+                            if (vm.filters.isNotEmpty() || vm.sourceFilter != null)
+                                "Aucune offre avec ces filtres. Touchez un filtre coché pour l'enlever."
+                            else
+                                "Essayez un autre mot (ex : « vente » au lieu de « vendeuse en boulangerie »), " +
+                                    "une ville plus grande, ou regardez l'onglet « Autres sites ».",
                         )
                     }
                 }
@@ -337,6 +404,7 @@ fun SearchScreen(vm: AppViewModel, contentPadding: PaddingValues) {
                             isFavorite = vm.isFavorite(job),
                             onClick = { vm.openedJob = job },
                             onToggleFavorite = { vm.toggleFavorite(job) },
+                            appliedOn = vm.appliedOn(job),
                         )
                     }
                 }

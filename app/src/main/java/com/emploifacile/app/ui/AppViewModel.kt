@@ -3,6 +3,7 @@ package com.emploifacile.app.ui
 import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
@@ -19,6 +20,32 @@ import kotlinx.coroutines.Job as CoroutineJob
 import kotlinx.coroutines.launch
 
 enum class Tab { Search, Favorites, Sites }
+
+/** Filtres rapides, en un toucher. */
+enum class QuickFilter(val label: String, val isContract: Boolean = false) {
+    BEGINNER("👋 Débutant accepté"),
+    NO_DIPLOMA("🎓 Sans diplôme"),
+    RECENT("🆕 Moins de 3 jours"),
+    SALARY("💶 Salaire indiqué"),
+    CDI("CDI", true),
+    CDD("CDD", true),
+    INTERIM("Intérim", true),
+    ALTERNANCE("Alternance", true),
+    PART_TIME("Temps partiel"),
+    ;
+
+    fun matches(job: Job): Boolean = when (this) {
+        BEGINNER -> job.isBeginnerFriendly
+        NO_DIPLOMA -> job.isNoDiploma
+        RECENT -> job.ageDays <= 3
+        SALARY -> job.salaryInfo != null
+        CDI -> job.contractType == "CDI"
+        CDD -> job.contractType == "CDD"
+        INTERIM -> job.contractType == "Intérim"
+        ALTERNANCE -> job.contractType == "Alternance"
+        PART_TIME -> job.isPartTime
+    }
+}
 
 sealed interface SearchState {
     data object Idle : SearchState
@@ -57,11 +84,45 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     val favorites = mutableStateListOf<Job>()
 
+    /** Candidatures envoyées : clé de l'offre → date. */
+    val applied = mutableStateMapOf<String, String>()
+
+    val filters = mutableStateListOf<QuickFilter>()
+
+    fun toggleFilter(f: QuickFilter) {
+        if (f in filters) filters.remove(f) else filters.add(f)
+    }
+
+    /** Applique les filtres rapides (les types de contrat se combinent avec « ou »). */
+    fun applyFilters(jobs: List<Job>): List<Job> {
+        val contracts = filters.filter { it.isContract }
+        val others = filters.filter { !it.isContract }
+        return jobs.filter { job ->
+            (sourceFilter == null || job.source == sourceFilter) &&
+                others.all { it.matches(job) } &&
+                (contracts.isEmpty() || contracts.any { it.matches(job) })
+        }
+    }
+
+    fun appliedOn(job: Job): String? = applied[job.key]
+
+    fun toggleApplied(job: Job) {
+        if (applied.containsKey(job.key)) {
+            applied.remove(job.key)
+        } else {
+            applied[job.key] = java.time.LocalDate.now()
+                .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+            if (!isFavorite(job)) toggleFavorite(job)
+        }
+        store.saveApplied(applied.toMap())
+    }
+
     private var searchJob: CoroutineJob? = null
     private var suggestJob: CoroutineJob? = null
 
     init {
         favorites.addAll(store.load())
+        applied.putAll(store.loadApplied())
         query = store.loadLastQuery()
         place = store.loadLastPlace()
         location = place?.label ?: ""
@@ -81,6 +142,32 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             placeSuggestions = withContext(Dispatchers.IO) {
                 runCatching { PlaceSearch.suggest(text) }.getOrDefault(emptyList())
             }
+        }
+    }
+
+    /**
+     * Phrase dictée, ex : « aide à domicile à Lyon ».
+     * On cherche, en partant de la fin, un « à / sur / dans » suivi d'un vrai lieu.
+     */
+    fun onVoiceResult(spoken: String) {
+        query = spoken.replaceFirstChar { it.uppercase() }
+        viewModelScope.launch {
+            val seps = Regex("\\s+(à|a|sur|vers|dans le|dans la|dans|en)\\s+", RegexOption.IGNORE_CASE)
+                .findAll(spoken).toList().reversed()
+            for (m in seps) {
+                val before = spoken.substring(0, m.range.first).trim()
+                val after = spoken.substring(m.range.last + 1).trim()
+                if (before.isEmpty() || after.isEmpty()) continue
+                val found = withContext(Dispatchers.IO) {
+                    runCatching { PlaceSearch.suggest(after) }.getOrDefault(emptyList())
+                }.firstOrNull { it.name.equals(after, ignoreCase = true) || after.contains(it.name, ignoreCase = true) }
+                if (found != null) {
+                    query = before.replaceFirstChar { it.uppercase() }
+                    selectPlace(found)
+                    break
+                }
+            }
+            search()
         }
     }
 

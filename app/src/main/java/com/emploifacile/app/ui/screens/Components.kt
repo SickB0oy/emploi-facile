@@ -6,6 +6,8 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,13 +41,14 @@ import com.emploifacile.app.data.Job
 import com.emploifacile.app.ui.theme.sourceColor
 
 /** La carte d'une offre dans la liste. */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun JobCard(
     job: Job,
     isFavorite: Boolean,
     onClick: () -> Unit,
     onToggleFavorite: () -> Unit,
+    appliedOn: String? = null,
 ) {
     Card(
         onClick = onClick,
@@ -100,12 +103,14 @@ fun JobCard(
                 }
             }
             Spacer(Modifier.height(10.dp))
-            Row(
+            FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 SourceBadge(job.source)
-                if (job.contract.isNotBlank()) Pill(job.contract)
+                if (job.contractType.isNotBlank()) Pill(job.contractType)
+                else if (job.contract.isNotBlank()) Pill(job.contract)
+                if (job.isBeginnerFriendly) Pill("Débutant OK")
             }
             job.salaryInfo?.let { sal ->
                 Spacer(Modifier.height(8.dp))
@@ -114,6 +119,15 @@ fun JobCard(
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.secondary,
+                )
+            }
+            if (appliedOn != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "✅ Candidature envoyée le $appliedOn",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
                 )
             }
             Spacer(Modifier.height(6.dp))

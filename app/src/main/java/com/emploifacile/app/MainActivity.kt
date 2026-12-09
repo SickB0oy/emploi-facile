@@ -44,7 +44,7 @@ private data class TabItem(val tab: Tab, val label: String, val icon: ImageVecto
 
 private val tabs = listOf(
     TabItem(Tab.Search, "Rechercher", Icons.Filled.Search),
-    TabItem(Tab.Favorites, "Favoris", Icons.Filled.Favorite),
+    TabItem(Tab.Favorites, "Mes offres", Icons.Filled.Favorite),
     TabItem(Tab.Sites, "Autres sites", Icons.AutoMirrored.Filled.List),
 )
 
@@ -60,6 +60,8 @@ fun App(vm: AppViewModel = viewModel()) {
             isFavorite = vm.isFavorite(opened),
             onBack = { vm.openedJob = null },
             onToggleFavorite = { vm.toggleFavorite(opened) },
+            appliedOn = vm.appliedOn(opened),
+            onToggleApplied = { vm.toggleApplied(opened) },
         )
         return
     }

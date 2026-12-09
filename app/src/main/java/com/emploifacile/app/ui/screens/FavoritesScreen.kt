@@ -23,17 +23,23 @@ fun FavoritesScreen(vm: AppViewModel, contentPadding: PaddingValues) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Text(
-                "Mes favoris",
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.padding(horizontal = 4.dp),
-            )
+            androidx.compose.foundation.layout.Column(Modifier.padding(horizontal = 4.dp)) {
+                Text("Mes offres", style = MaterialTheme.typography.headlineMedium)
+                if (vm.applied.isNotEmpty()) {
+                    Text(
+                        "${vm.applied.size} candidature" + (if (vm.applied.size > 1) "s envoyées" else " envoyée") +
+                            ". Pensez à relancer après une semaine sans réponse.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
         if (vm.favorites.isEmpty()) {
             item {
                 MessageBox(
                     "♡", "Aucun favori pour l'instant",
-                    "Touchez le cœur sur une offre pour la garder ici. " +
+                    "Touchez le cœur sur une offre pour la garder ici. Les offres où vous avez postulé s'y rangent aussi. " +
                         "Vos favoris restent sur votre téléphone, même sans internet.",
                 )
             }
@@ -44,6 +50,7 @@ fun FavoritesScreen(vm: AppViewModel, contentPadding: PaddingValues) {
                 isFavorite = true,
                 onClick = { vm.openedJob = job },
                 onToggleFavorite = { vm.toggleFavorite(job) },
+                appliedOn = vm.appliedOn(job),
             )
         }
     }

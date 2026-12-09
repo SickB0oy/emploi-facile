@@ -76,6 +76,15 @@ class FranceTravailSource : JobSource {
             val o = results.getJSONObject(i)
             val id = o.str("id")
             val originUrl = o.optJSONObject("origineOffre").str("urlOrigine")
+            val contact = o.optJSONObject("contact")
+            // Le champ « courriel » contient parfois une phrase avec un lien au lieu d'une adresse.
+            val mailField = contact.str("courriel")
+            val email = Regex("[\\w.+-]+@[\\w-]+\\.[\\w.-]+").find(mailField)?.value.orEmpty()
+            val linkInContact = Regex("https?://\\S+").find(mailField + " " + contact.str("coordonnees1"))?.value.orEmpty()
+            val formations = o.optJSONArray("formations")
+            val diplomaRequired = formations != null && (0 until formations.length()).any {
+                formations.optJSONObject(it).str("exigence") == "E"
+            }
             Job(
                 id = id,
                 title = o.str("intitule"),
@@ -89,6 +98,18 @@ class FranceTravailSource : JobSource {
                 date = o.str("dateCreation"),
                 contract = o.str("typeContratLibelle"),
                 salary = o.optJSONObject("salaire").str("libelle"),
+                beginnerOk = when (o.str("experienceExige")) {
+                    "D" -> true
+                    "E" -> false
+                    else -> null
+                },
+                noDiploma = !diplomaRequired,
+                experience = o.str("experienceLibelle"),
+                workTime = o.str("dureeTravailLibelleConverti").ifBlank { o.str("dureeTravailLibelle") },
+                contactName = contact.str("nom"),
+                contactPhone = contact.str("telephone"),
+                contactEmail = email,
+                applyUrl = contact.str("urlPostulation").ifBlank { linkInContact },
             )
         }
     }

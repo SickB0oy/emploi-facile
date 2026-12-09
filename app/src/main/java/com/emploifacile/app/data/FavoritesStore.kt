@@ -33,4 +33,14 @@ class FavoritesStore(context: Context) {
             .putString("place", place?.toJson()?.toString())
             .apply()
     }
+
+    /** Candidatures envoyées : identifiant de l'offre → date (jj/mm/aaaa). */
+    fun loadApplied(): Map<String, String> = runCatching {
+        val o = org.json.JSONObject(prefs.getString("applied", "{}") ?: "{}")
+        o.keys().asSequence().associateWith { o.getString(it) }
+    }.getOrDefault(emptyMap())
+
+    fun saveApplied(map: Map<String, String>) {
+        prefs.edit().putString("applied", org.json.JSONObject(map as Map<*, *>).toString()).apply()
+    }
 }
