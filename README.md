@@ -21,7 +21,6 @@ Application Android gratuite qui **regroupe les offres d'emploi de plusieurs sit
 | **France Travail** | Les offres officielles du service public | Oui, gratuite |
 | **Adzuna** | Regroupe les offres de milliers de sites | Oui, gratuite |
 | **Jooble** | Agrégateur international | Oui, gratuite |
-| **Remotive** | Télétravail ouvert aux résidents en France | **Non** (fonctionne tout de suite) |
 
 > **Pourquoi Indeed et LinkedIn ne sont pas intégrés directement ?** Ils n'autorisent pas les autres applications à lire leurs offres. L'appli ouvre donc leur site avec votre recherche déjà prête : c'est la méthode autorisée. Adzuna et Jooble reprennent de toute façon une grande partie de ces offres.
 
@@ -37,7 +36,7 @@ GitHub construit l'application tout seul à chaque modification.
 4. Ouvrez le fichier. Si Android demande l'autorisation d'« installer des applications inconnues », acceptez pour votre navigateur.
 5. C'est installé ! 🎉
 
-Sans aucune clé, l'appli fonctionne déjà avec Remotive et l'onglet « Autres sites ». Ajoutez les clés gratuites ci-dessous pour avoir **beaucoup plus d'offres**.
+Sans aucune clé, seul l'onglet « Autres sites » fonctionne. Ajoutez au minimum la clé France Travail ci-dessous.
 
 ---
 

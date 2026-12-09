@@ -82,6 +82,5 @@ fun sourceColor(source: String): Color = when (source) {
     "France Travail" -> Color(0xFF1D4ED8)
     "Adzuna" -> Color(0xFF7C3AED)
     "Jooble" -> Color(0xFFC2410C)
-    "Remotive" -> Color(0xFF0F766E)
     else -> Color(0xFF4B5563)
 }

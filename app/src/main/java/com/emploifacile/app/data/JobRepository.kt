@@ -4,7 +4,6 @@ import com.emploifacile.app.data.sources.AdzunaSource
 import com.emploifacile.app.data.sources.FranceTravailSource
 import com.emploifacile.app.data.sources.JobSource
 import com.emploifacile.app.data.sources.JoobleSource
-import com.emploifacile.app.data.sources.RemotiveSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -24,7 +23,6 @@ class JobRepository {
         FranceTravailSource(),
         AdzunaSource(),
         JoobleSource(),
-        RemotiveSource(),
     )
 
     val activeSources get() = sources.filter { it.isConfigured }
