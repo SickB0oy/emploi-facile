@@ -26,17 +26,19 @@ class FranceTravailSource : JobSource {
     private fun accessToken(): String {
         val now = System.currentTimeMillis()
         token?.let { if (now < tokenExpiresAt) return it }
-        val body = "grant_type=client_credentials" +
-            "&client_id=${Http.encode(clientId)}" +
-            "&client_secret=${Http.encode(clientSecret)}" +
-            "&scope=${Http.encode("api_offresdemploiv2 o2dsoffre")}"
-        val json = JSONObject(
+        fun request(scope: String) = JSONObject(
             Http.post(
                 "https://entreprise.francetravail.fr/connexion/oauth2/access_token?realm=%2Fpartenaire",
-                body,
+                "grant_type=client_credentials" +
+                    "&client_id=${Http.encode(clientId)}" +
+                    "&client_secret=${Http.encode(clientSecret)}" +
+                    "&scope=${Http.encode(scope)}",
                 "application/x-www-form-urlencoded",
             )
         )
+        // Certains comptes exigent encore l'ancien scope « application_<identifiant> ».
+        val json = runCatching { request("api_offresdemploiv2 o2dsoffre") }
+            .getOrElse { request("application_$clientId api_offresdemploiv2 o2dsoffre") }
         val t = json.getString("access_token")
         token = t
         tokenExpiresAt = now + (json.optLong("expires_in", 1400) - 60) * 1000
