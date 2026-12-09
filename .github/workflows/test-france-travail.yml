@@ -1,0 +1,44 @@
+# Vérifie que les codes France Travail fonctionnent (sans jamais les afficher).
+name: Tester France Travail
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Tester la connexion et la recherche d'offres
+        env:
+          FT_CLIENT_ID: ${{ secrets.FT_CLIENT_ID }}
+          FT_CLIENT_SECRET: ${{ secrets.FT_CLIENT_SECRET }}
+        run: |
+          echo "1) Demande d'un jeton d'accès…"
+          code=$(curl -s -o token.json -w '%{http_code}' -X POST \
+            'https://entreprise.francetravail.fr/connexion/oauth2/access_token?realm=%2Fpartenaire' \
+            -H 'Content-Type: application/x-www-form-urlencoded' \
+            --data-urlencode grant_type=client_credentials \
+            --data-urlencode "client_id=$FT_CLIENT_ID" \
+            --data-urlencode "client_secret=$FT_CLIENT_SECRET" \
+            --data-urlencode 'scope=api_offresdemploiv2 o2dsoffre')
+          echo "   Réponse : HTTP $code"
+          if [ "$code" != "200" ]; then
+            echo "   Détail : $(jq -c '{error, error_description}' token.json 2>/dev/null)"
+            echo "RESULTAT: ECHEC_JETON"
+            exit 1
+          fi
+          token=$(jq -r .access_token token.json)
+          echo "2) Recherche de test « vendeur » dans le Rhône…"
+          code=$(curl -s -o offres.json -w '%{http_code}' \
+            'https://api.francetravail.io/partenaire/offresdemploi/v2/offres/search?motsCles=vendeur&departement=69&range=0-4' \
+            -H "Authorization: Bearer $token" -H 'Accept: application/json')
+          echo "   Réponse : HTTP $code"
+          if [ "$code" = "200" ] || [ "$code" = "206" ]; then
+            echo "   Offres reçues : $(jq '.resultats | length' offres.json)"
+            jq -r '.resultats[] | "   - " + .intitule + " (" + .lieuTravail.libelle + ")"' offres.json
+            echo "RESULTAT: OK"
+          else
+            echo "   Détail : $(head -c 300 offres.json)"
+            echo "RESULTAT: ECHEC_RECHERCHE"
+            exit 1
+          fi
