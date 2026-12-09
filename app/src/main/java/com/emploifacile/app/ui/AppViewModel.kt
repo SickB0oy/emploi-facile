@@ -13,6 +13,9 @@ import com.emploifacile.app.data.Job
 import com.emploifacile.app.data.JobRepository
 import com.emploifacile.app.data.Place
 import com.emploifacile.app.data.PlaceSearch
+import com.emploifacile.app.data.Apply
+import com.emploifacile.app.data.Profile
+import com.emploifacile.app.data.ProfileStore
 import com.emploifacile.app.data.JobSuggest
 import com.emploifacile.app.data.UpdateInfo
 import com.emploifacile.app.data.Updater
@@ -22,7 +25,10 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Job as CoroutineJob
 import kotlinx.coroutines.launch
 
-enum class Tab { Search, Favorites, Sites }
+enum class Tab { Search, Favorites, Profile, Sites }
+
+/** Page web ouverte dans l'appli (avec l'offre concernée, si c'est une candidature). */
+data class WebPage(val url: String, val job: Job?)
 
 /** Filtres rapides, en un toucher. */
 enum class QuickFilter(val label: String, val isContract: Boolean = false) {
@@ -318,6 +324,72 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 updateMessage = "Le téléchargement a échoué. Vérifiez votre connexion et réessayez."
             }
         }
+    }
+
+    // ---------- Profil et candidatures ----------
+
+    private val profileStore = ProfileStore(app)
+    var profile by mutableStateOf(profileStore.load())
+        private set
+    val cvFile get() = profileStore.cvFile
+
+    fun updateProfile(p: Profile) {
+        profile = p
+        profileStore.save(p)
+    }
+
+    fun importCv(uri: android.net.Uri) {
+        viewModelScope.launch {
+            val name = withContext(Dispatchers.IO) { runCatching { profileStore.importCv(uri) }.getOrNull() }
+            if (name != null) updateProfile(profile.copy(cvName = name))
+            else updateMessage = "Impossible de lire ce fichier. Choisissez un CV au format PDF."
+        }
+    }
+
+    fun deleteCv() {
+        profileStore.deleteCv()
+        updateProfile(profile.copy(cvName = ""))
+    }
+
+    /** Page web ouverte dans l'appli (null = aucune). */
+    var webPage by mutableStateOf<WebPage?>(null)
+        private set
+
+    /** Offre pour laquelle on demande « Avez-vous postulé ? » au retour du site. */
+    var askApplied by mutableStateOf<Job?>(null)
+
+    /** Offre pour laquelle on propose de compléter le profil avant l'e-mail. */
+    var profilePrompt by mutableStateOf<Job?>(null)
+
+    fun openApplyPage(job: Job) {
+        webPage = WebPage(job.applyUrl.ifBlank { job.url }, job)
+    }
+
+    fun closeWeb() {
+        val job = webPage?.job
+        webPage = null
+        if (job != null && appliedOn(job) == null) askApplied = job
+    }
+
+    fun markApplied(job: Job) {
+        if (appliedOn(job) == null) toggleApplied(job)
+    }
+
+    /** Candidature par e-mail : propose d'abord de compléter le profil si besoin. */
+    fun applyByEmail(context: android.content.Context, job: Job, force: Boolean = false) {
+        if (!force && (!profile.isComplete || !profile.hasCv)) {
+            profilePrompt = job
+            return
+        }
+        profilePrompt = null
+        val cv = if (profile.hasCv) cvFile else null
+        if (Apply.sendEmail(context, job, profile, cv)) markApplied(job)
+    }
+
+    fun goToProfile() {
+        profilePrompt = null
+        openedJob = null
+        tab = Tab.Profile
     }
 
     fun isFavorite(job: Job) = favorites.any { it.key == job.key }

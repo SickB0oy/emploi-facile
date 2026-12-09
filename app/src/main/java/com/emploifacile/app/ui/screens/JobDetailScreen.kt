@@ -63,6 +63,8 @@ fun JobDetailScreen(
     onToggleFavorite: () -> Unit,
     appliedOn: String?,
     onToggleApplied: () -> Unit,
+    onApplyWeb: () -> Unit,
+    onApplyEmail: () -> Unit,
 ) {
     val context = LocalContext.current
 
@@ -157,14 +159,27 @@ fun JobDetailScreen(
                         .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Button(
-                        onClick = { openUrl(context, job.applyUrl.ifBlank { job.url }) },
-                        modifier = Modifier.fillMaxWidth().height(56.dp),
-                        shape = MaterialTheme.shapes.medium,
-                    ) {
-                        Text("Postuler", style = MaterialTheme.typography.labelLarge)
-                        Spacer(Modifier.width(8.dp))
-                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
+                    if (job.contactEmail.isNotBlank()) {
+                        Button(
+                            onClick = onApplyEmail,
+                            modifier = Modifier.fillMaxWidth().height(56.dp),
+                            shape = MaterialTheme.shapes.medium,
+                        ) { Text("✉️  Postuler par e-mail (CV joint)", style = MaterialTheme.typography.labelLarge) }
+                        OutlinedButton(
+                            onClick = onApplyWeb,
+                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                            shape = MaterialTheme.shapes.medium,
+                        ) { Text("Voir l'offre sur le site") }
+                    } else {
+                        Button(
+                            onClick = onApplyWeb,
+                            modifier = Modifier.fillMaxWidth().height(56.dp),
+                            shape = MaterialTheme.shapes.medium,
+                        ) {
+                            Text("Postuler", style = MaterialTheme.typography.labelLarge)
+                            Spacer(Modifier.width(8.dp))
+                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
+                        }
                     }
                     OutlinedButton(
                         onClick = onToggleApplied,
@@ -256,10 +271,10 @@ fun JobDetailScreen(
                     }
                     if (job.contactEmail.isNotBlank()) {
                         OutlinedButton(
-                            onClick = { email(context, job) },
+                            onClick = onApplyEmail,
                             modifier = Modifier.fillMaxWidth().height(52.dp),
                             shape = MaterialTheme.shapes.medium,
-                        ) { Text("✉️  Envoyer un e-mail", style = MaterialTheme.typography.labelLarge) }
+                        ) { Text("✉️  Postuler par e-mail (CV joint)", style = MaterialTheme.typography.labelLarge) }
                     }
                 }
             }
@@ -374,34 +389,5 @@ private fun dial(context: android.content.Context, phone: String) {
         context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + phone.replace(" ", ""))))
     } catch (e: Exception) {
         Toast.makeText(context, "Impossible d'ouvrir le téléphone", Toast.LENGTH_SHORT).show()
-    }
-}
-
-/** Ouvre la messagerie avec un e-mail de candidature déjà rédigé. */
-private fun email(context: android.content.Context, job: Job) {
-    val greeting = if (job.contactName.isNotBlank()) "Bonjour ${job.contactName}," else "Bonjour,"
-    val where = if (job.location.isNotBlank()) " à ${job.location}" else ""
-    val body = listOf(
-        greeting,
-        "",
-        "Je souhaite vous proposer ma candidature pour le poste « ${job.title} »$where.",
-        "",
-        "Je suis motivé(e), disponible rapidement, et je serais heureux(se) d'échanger avec vous.",
-        "Vous trouverez mon CV en pièce jointe.",
-        "",
-        "Je reste joignable au : [votre numéro]",
-        "",
-        "Bien cordialement,",
-        "[Votre prénom et nom]",
-    ).joinToString("\n")
-    val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).apply {
-        putExtra(Intent.EXTRA_EMAIL, arrayOf(job.contactEmail))
-        putExtra(Intent.EXTRA_SUBJECT, "Candidature : ${job.title}")
-        putExtra(Intent.EXTRA_TEXT, body)
-    }
-    try {
-        context.startActivity(intent)
-    } catch (e: Exception) {
-        Toast.makeText(context, "Aucune application d'e-mail trouvée", Toast.LENGTH_SHORT).show()
     }
 }
