@@ -39,7 +39,7 @@ import com.emploifacile.app.ui.AppViewModel
 fun SitesScreen(vm: AppViewModel, contentPadding: PaddingValues) {
     val context = LocalContext.current
     val q = vm.query.trim()
-    val l = vm.location.trim()
+    val l = vm.place?.name ?: ""
 
     LazyColumn(
         contentPadding = PaddingValues(

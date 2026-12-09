@@ -1,6 +1,7 @@
 package com.emploifacile.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,12 +24,15 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Place as PlaceIcon
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,9 +48,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import com.emploifacile.app.data.Place
 import com.emploifacile.app.ui.AppViewModel
 import com.emploifacile.app.ui.SearchState
 
@@ -125,14 +131,14 @@ fun SearchScreen(vm: AppViewModel, contentPadding: PaddingValues) {
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
                     value = vm.location,
-                    onValueChange = { vm.location = it },
+                    onValueChange = { vm.onLocationChange(it) },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Où ?") },
-                    placeholder = { Text("Ville ou n° de département (ex : 69)") },
+                    label = { Text("Où ? (France et Outre-mer)") },
+                    placeholder = { Text("Ville, code postal ou département") },
                     leadingIcon = { Icon(Icons.Filled.LocationOn, contentDescription = null) },
                     trailingIcon = {
                         if (vm.location.isNotEmpty()) {
-                            IconButton(onClick = { vm.location = "" }) {
+                            IconButton(onClick = { vm.clearPlace() }) {
                                 Icon(Icons.Filled.Clear, contentDescription = "Effacer le lieu")
                             }
                         }
@@ -146,6 +152,58 @@ fun SearchScreen(vm: AppViewModel, contentPadding: PaddingValues) {
                     ),
                     keyboardActions = KeyboardActions(onSearch = { doSearch() }),
                 )
+
+                if (vm.location.isEmpty()) {
+                    Text(
+                        "Laissez vide pour chercher dans toute la France",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White.copy(alpha = 0.85f),
+                        modifier = Modifier.padding(start = 4.dp, top = 6.dp),
+                    )
+                }
+
+                // ---------- Propositions de lieux ----------
+                if (vm.placeSuggestions.isNotEmpty()) {
+                    Spacer(Modifier.height(6.dp))
+                    Surface(
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.surface,
+                        shadowElevation = 6.dp,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column {
+                            vm.placeSuggestions.forEachIndexed { i, p ->
+                                if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+                                Row(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clickable { vm.selectPlace(p) }
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Icon(
+                                        if (p.kind == Place.Kind.DEPARTMENT) Icons.Filled.PlaceIcon else Icons.Filled.LocationOn,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                    )
+                                    Spacer(Modifier.width(12.dp))
+                                    Column {
+                                        Text(
+                                            p.label,
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            fontWeight = FontWeight.SemiBold,
+                                        )
+                                        Text(
+                                            p.subtitle,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 Spacer(Modifier.height(16.dp))
                 Button(
                     onClick = doSearch,

@@ -3,6 +3,7 @@ package com.emploifacile.app.data.sources
 import com.emploifacile.app.BuildConfig
 import com.emploifacile.app.data.Http
 import com.emploifacile.app.data.Job
+import com.emploifacile.app.data.Place
 import com.emploifacile.app.data.str
 import com.emploifacile.app.data.stripHtml
 import org.json.JSONObject
@@ -20,12 +21,12 @@ class AdzunaSource(private val country: String = "fr") : JobSource {
     private val appKey = BuildConfig.ADZUNA_APP_KEY
     override val isConfigured get() = appId.isNotBlank() && appKey.isNotBlank()
 
-    override fun search(query: String, location: String): List<Job> {
+    override fun search(query: String, place: Place?): List<Job> {
         var url = "https://api.adzuna.com/v1/api/jobs/$country/search/1" +
             "?app_id=${Http.encode(appId)}&app_key=${Http.encode(appKey)}" +
             "&results_per_page=50&sort_by=date&content-type=application/json"
         if (query.isNotBlank()) url += "&what=${Http.encode(query)}"
-        if (location.isNotBlank()) url += "&where=${Http.encode(location)}"
+        if (place != null) url += "&where=${Http.encode(place.name)}"
 
         val results = JSONObject(Http.get(url)).optJSONArray("results") ?: return emptyList()
         return (0 until results.length()).map { i ->

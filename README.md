@@ -4,7 +4,8 @@ Application Android gratuite qui **regroupe les offres d'emploi de plusieurs sit
 
 ## Ce que fait l'application
 
-- **Rechercher** : on écrit un métier et une ville, et l'appli cherche **en même temps** sur plusieurs sites.
+- **Rechercher** : on écrit un métier et un lieu, et l'appli cherche **en même temps** sur plusieurs sites, **uniquement en France (métropole et Outre-mer)**.
+- **Propositions de villes** pendant la frappe : nom de ville, **code postal** (ex : 97200) ou **département** (ex : 69, Guadeloupe). Données officielles de geo.api.gouv.fr.
 - **Toutes les offres dans une seule liste** : chaque offre porte une étiquette colorée qui indique son site d'origine. Les doublons sont retirés.
 - **Filtrer par site** d'un simple toucher.
 - **Fiche claire** : lieu, contrat, salaire, date, description, et un gros bouton « Voir l'offre et postuler ».
@@ -20,7 +21,7 @@ Application Android gratuite qui **regroupe les offres d'emploi de plusieurs sit
 | **France Travail** | Les offres officielles du service public | Oui, gratuite |
 | **Adzuna** | Regroupe les offres de milliers de sites | Oui, gratuite |
 | **Jooble** | Agrégateur international | Oui, gratuite |
-| **Remotive** | Offres en télétravail | **Non** (fonctionne tout de suite) |
+| **Remotive** | Télétravail ouvert aux résidents en France | **Non** (fonctionne tout de suite) |
 
 > **Pourquoi Indeed et LinkedIn ne sont pas intégrés directement ?** Ils n'autorisent pas les autres applications à lire leurs offres. L'appli ouvre donc leur site avec votre recherche déjà prête : c'est la méthode autorisée. Adzuna et Jooble reprennent de toute façon une grande partie de ces offres.
 

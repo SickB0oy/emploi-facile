@@ -3,6 +3,7 @@ package com.emploifacile.app.data.sources
 import com.emploifacile.app.BuildConfig
 import com.emploifacile.app.data.Http
 import com.emploifacile.app.data.Job
+import com.emploifacile.app.data.Place
 import com.emploifacile.app.data.str
 import com.emploifacile.app.data.stripHtml
 import org.json.JSONObject
@@ -13,15 +14,15 @@ import org.json.JSONObject
  */
 class JoobleSource : JobSource {
     override val name = "Jooble"
-    override val description = "Agrégateur d'offres dans plus de 60 pays"
+    override val description = "Agrégateur d'offres (France uniquement)"
 
     private val key = BuildConfig.JOOBLE_KEY
     override val isConfigured get() = key.isNotBlank()
 
-    override fun search(query: String, location: String): List<Job> {
+    override fun search(query: String, place: Place?): List<Job> {
         val body = JSONObject()
             .put("keywords", query.trim())
-            .put("location", location.trim())
+            .put("location", place?.name ?: "France")
             .toString()
         val text = Http.post("https://fr.jooble.org/api/$key", body, "application/json")
         val jobs = JSONObject(text).optJSONArray("jobs") ?: return emptyList()

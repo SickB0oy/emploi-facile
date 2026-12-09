@@ -31,5 +31,5 @@ val externalSites = listOf(
     ExternalSite("1jeune1solution", "Pour les moins de 30 ans", "https://www.1jeune1solution.gouv.fr/emplois?motCle={q}"),
     ExternalSite("La bonne alternance", "Alternance et apprentissage", "https://labonnealternance.apprentissage.beta.gouv.fr/recherche?job_name={q}"),
     ExternalSite("Randstad","Missions d'intérim", "https://www.randstad.fr/offres/?q={q}"),
-    ExternalSite("Jooble", "Agrégateur international", "https://fr.jooble.org/SearchResult?ukw={q}&rgns={l}"),
+    ExternalSite("Jooble", "Agrégateur d'offres", "https://fr.jooble.org/SearchResult?ukw={q}&rgns={l}"),
 )

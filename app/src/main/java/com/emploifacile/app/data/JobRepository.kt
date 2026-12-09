@@ -29,10 +29,10 @@ class JobRepository {
 
     val activeSources get() = sources.filter { it.isConfigured }
 
-    suspend fun search(query: String, location: String): SearchResult = coroutineScope {
+    suspend fun search(query: String, place: Place?): SearchResult = coroutineScope {
         val answers = activeSources.map { source ->
             async(Dispatchers.IO) {
-                source.name to runCatching { source.search(query, location) }
+                source.name to runCatching { source.search(query, place) }
             }
         }.awaitAll()
 

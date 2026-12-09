@@ -3,6 +3,7 @@ package com.emploifacile.app.data.sources
 import com.emploifacile.app.BuildConfig
 import com.emploifacile.app.data.Http
 import com.emploifacile.app.data.Job
+import com.emploifacile.app.data.Place
 import com.emploifacile.app.data.str
 import org.json.JSONObject
 
@@ -42,20 +43,36 @@ class FranceTravailSource : JobSource {
         return t
     }
 
-    override fun search(query: String, location: String): List<Job> {
-        val loc = location.trim()
-        // Un numéro (ex : 75, 69, 2A) est traité comme un département.
-        val isDepartment = loc.matches(Regex("^(\\d{2,3}|2[AaBb])$"))
-        var url = "https://api.francetravail.io/partenaire/offresdemploi/v2/offres/search" +
-            "?range=0-99&sort=1"
-        if (query.isNotBlank()) url += "&motsCles=${Http.encode(query)}"
-        if (isDepartment) url += "&departement=${Http.encode(loc.uppercase())}"
+    override fun search(query: String, place: Place?): List<Job> {
+        val base = "https://api.francetravail.io/partenaire/offresdemploi/v2/offres/search" +
+            "?range=0-99&sort=1" +
+            (if (query.isNotBlank()) "&motsCles=${Http.encode(query)}" else "")
 
+        return when {
+            // Toute la France (métropole + Outre-mer)
+            place == null -> fetch(base)
+
+            place.kind == Place.Kind.DEPARTMENT -> fetch("$base&departement=${place.code}")
+
+            // Paris, Lyon, Marseille ont des arrondissements : on cherche dans le
+            // département puis on garde les offres de la ville.
+            place.code in setOf("75056", "69123", "13055") -> byDepartment(base, place)
+
+            // Commune : offres dans un rayon de 10 km.
+            else -> runCatching { fetch("$base&commune=${place.code}&distance=10") }
+                .getOrElse { byDepartment(base, place) }
+        }
+    }
+
+    private fun byDepartment(base: String, place: Place): List<Job> =
+        fetch("$base&departement=${place.deptCode}")
+            .filter { it.location.contains(place.name, ignoreCase = true) }
+
+    private fun fetch(url: String): List<Job> {
         val text = Http.get(url, mapOf("Authorization" to "Bearer ${accessToken()}"))
         if (text.isBlank()) return emptyList()
         val results = JSONObject(text).optJSONArray("resultats") ?: return emptyList()
-
-        val jobs = (0 until results.length()).map { i ->
+        return (0 until results.length()).map { i ->
             val o = results.getJSONObject(i)
             val id = o.str("id")
             val originUrl = o.optJSONObject("origineOffre").str("urlOrigine")
@@ -74,9 +91,5 @@ class FranceTravailSource : JobSource {
                 salary = o.optJSONObject("salaire").str("libelle"),
             )
         }
-        // Une ville : on garde les offres dont le lieu contient ce nom.
-        return if (loc.isNotEmpty() && !isDepartment) {
-            jobs.filter { it.location.contains(loc, ignoreCase = true) }
-        } else jobs
     }
 }

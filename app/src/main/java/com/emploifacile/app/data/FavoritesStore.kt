@@ -21,10 +21,16 @@ class FavoritesStore(context: Context) {
         prefs.edit().putString("jobs", arr.toString()).apply()
     }
 
-    fun loadLastSearch(): Pair<String, String> =
-        (prefs.getString("q", "") ?: "") to (prefs.getString("l", "") ?: "")
+    fun loadLastQuery(): String = prefs.getString("q", "") ?: ""
 
-    fun saveLastSearch(query: String, location: String) {
-        prefs.edit().putString("q", query).putString("l", location).apply()
+    fun loadLastPlace(): Place? = prefs.getString("place", null)?.let {
+        runCatching { Place.fromJson(org.json.JSONObject(it)) }.getOrNull()
+    }
+
+    fun saveLastSearch(query: String, place: Place?) {
+        prefs.edit()
+            .putString("q", query)
+            .putString("place", place?.toJson()?.toString())
+            .apply()
     }
 }
